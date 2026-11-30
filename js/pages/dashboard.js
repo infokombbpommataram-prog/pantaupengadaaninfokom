@@ -88,23 +88,29 @@ const DashboardPage = {
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <span class="inline-block px-2.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold mb-2">
-              💡 Insight Proyeksi Realisasi
+              💡 Insight Proyeksi Realisasi (Termasuk Pengadaan Sudah ACC)
             </span>
-            <h3 class="text-lg font-bold">Jika seluruh pesanan aktif saat ini selesai (SP2D terbit):</h3>
+            <h3 class="text-lg font-bold">Realisasi FA + Pengadaan Sudah ACC (Stage 3):</h3>
             <p class="text-sm text-slate-300 mt-1">
-              Total komitmen pesanan berjalan: <strong class="text-white">${Formatter.rupiah(d.total_komitmen_aktif)}</strong>
+              Sudah ACC PBJ: <strong class="text-amber-300">${Formatter.rupiah(d.total_komitmen_acc || 0)}</strong> •
+              Usulan menunggu ACC: <strong class="text-slate-200">${Formatter.rupiah(d.total_usulan_pending || 0)}</strong>
             </p>
           </div>
-          <div class="grid grid-cols-2 gap-4 bg-white/10 backdrop-blur rounded-xl p-4 border border-white/10 shrink-0">
+          <div class="grid grid-cols-3 gap-4 bg-white/10 backdrop-blur rounded-xl p-4 border border-white/10 shrink-0">
             <div>
-              <p class="text-xs text-slate-300">Proyeksi Realisasi</p>
-              <p class="text-lg font-bold text-white">${Formatter.rupiahCompact(d.proyeksi_realisasi)}</p>
-              <p class="text-xs text-blue-300">${Formatter.persen(d.proyeksi_persen)}</p>
+              <p class="text-xs text-slate-300">Realisasi + ACC</p>
+              <p class="text-base sm:text-lg font-bold text-white">${Formatter.rupiahCompact(d.realisasi_plus_acc ?? d.total_realisasi)}</p>
+              <p class="text-[11px] text-amber-300">Sisa aman: ${Formatter.rupiahCompact(d.sisa_setelah_acc ?? d.total_sisa)}</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-300">Proyeksi Total (+Usulan)</p>
+              <p class="text-base sm:text-lg font-bold text-white">${Formatter.rupiahCompact(d.proyeksi_realisasi)}</p>
+              <p class="text-[11px] text-blue-300">${Formatter.persen(d.proyeksi_persen)}</p>
             </div>
             <div>
               <p class="text-xs text-slate-300">Proyeksi Sisa Akhir</p>
-              <p class="text-lg font-bold ${d.proyeksi_sisa < 0 ? 'text-rose-400' : 'text-emerald-400'}">${Formatter.rupiahCompact(d.proyeksi_sisa)}</p>
-              <p class="text-xs text-slate-300">${Formatter.rupiah(d.proyeksi_sisa)}</p>
+              <p class="text-base sm:text-lg font-bold ${d.proyeksi_sisa < 0 ? 'text-rose-400' : 'text-emerald-400'}">${Formatter.rupiahCompact(d.proyeksi_sisa)}</p>
+              <p class="text-[11px] text-slate-300">${Formatter.rupiah(d.proyeksi_sisa)}</p>
             </div>
           </div>
         </div>

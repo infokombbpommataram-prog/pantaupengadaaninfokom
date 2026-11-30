@@ -4,9 +4,14 @@
 
 const UploadFaPage = {
   parsedRows: [],
+  oldSummary: null,
 
-  render(container) {
+  async render(container) {
     this.parsedRows = [];
+    this.oldSummary = null;
+    try {
+      this.oldSummary = await API.get('get_fa_summary', {}, 'Menghubungkan ke database...').catch(() => null);
+    } catch (_) {}
     container.innerHTML = `
       <div class="max-w-5xl mx-auto space-y-6">
         <div class="flex items-center justify-between">
@@ -89,11 +94,17 @@ const UploadFaPage = {
     if (!wrap) return;
     wrap.classList.remove('hidden');
 
+    const newPagu = this.parsedRows.reduce((s, r) => s + (Number(r.pagu) || 0), 0);
+    const newReal = this.parsedRows.reduce((s, r) => s + (Number(r.realisasi_total) || 0), 0);
+    const oldPagu = this.oldSummary?.total_pagu || 0;
+    const oldReal = this.oldSummary?.total_realisasi || 0;
+    const oldPeriode = this.oldSummary?.periode ? Formatter.date(this.oldSummary.periode) : 'Belum ada';
+
     wrap.innerHTML = `
       <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50">
         <div>
           <h3 class="text-base font-bold text-slate-900">Preview Hasil Parsing AI (${this.parsedRows.length} baris)</h3>
-          <p class="text-xs text-slate-500">Periksa kembali sebelum menyimpan ke database Google Sheets (data lama akan diperbarui).</p>
+          <p class="text-xs text-slate-500">Periksa perbandingan dengan data lama. Data lama otomatis di-backup ke sheet <code>fa_detail_backup</code> dan pesanan aktif (yang belum SP2D) tetap terhitung di proyeksi.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="UploadFaPage.exportPreviewExcel()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm">
@@ -103,6 +114,29 @@ const UploadFaPage = {
             💾 Simpan ke Database
           </button>
         </div>
+      </div>
+
+      <!-- Panel Mitigasi & Perbandingan -->
+      <div class="p-4 bg-amber-50/70 border-b border-amber-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 bg-white rounded-lg border border-amber-200">
+          <span class="text-slate-400">Periode Lama → Baru</span>
+          <p class="font-bold text-slate-800 mt-0.5">${oldPeriode} → ${Formatter.date(document.getElementById('fa-periode').value)}</p>
+        </div>
+        <div class="p-3 bg-white rounded-lg border border-amber-200">
+          <span class="text-slate-400">Total Pagu Lama → Baru</span>
+          <p class="font-bold text-slate-800 mt-0.5">${Formatter.rupiahCompact(oldPagu)} → ${Formatter.rupiahCompact(newPagu)}</p>
+        </div>
+        <div class="p-3 bg-white rounded-lg border border-amber-200">
+          <span class="text-slate-400">Realisasi FA Lama → Baru</span>
+          <p class="font-bold text-blue-700 mt-0.5">${Formatter.rupiahCompact(oldReal)} → ${Formatter.rupiahCompact(newReal)}</p>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-white border-b border-slate-200 flex items-center gap-2 text-xs">
+        <input id="fa-confirm-check" type="checkbox" class="rounded border-slate-300" />
+        <label for="fa-confirm-check" class="font-semibold text-slate-700 cursor-pointer">
+          Saya sudah memeriksa angka Pagu/Realisasi di atas dan yakin memperbarui FA Detail (data lama otomatis di-backup).
+        </label>
       </div>
       <div class="overflow-x-auto max-h-[60vh]">
         <table class="w-full text-xs text-left">
@@ -138,6 +172,11 @@ const UploadFaPage = {
 
   async saveToDb() {
     if (!this.parsedRows.length) return;
+    const confirmed = document.getElementById('fa-confirm-check')?.checked;
+    if (!confirmed) {
+      Toast.warning('Centang kotak konfirmasi terlebih dahulu sebelum menyimpan FA Detail.');
+      return;
+    }
     const periode = document.getElementById('fa-periode').value;
     try {
       const res = await API.post('save_fa_parsed', {
@@ -145,6 +184,11 @@ const UploadFaPage = {
         rows: this.parsedRows
       }, 'Menghubungkan ke database...');
       Toast.success(res.message || 'Data FA Detail berhasil disimpan!');
+      if (res.mismatch_maks && res.mismatch_maks.length > 0) {
+        alert(
+          `⚠️ Peringatan Mismatch MAK:\n\nKode MAK berikut ada di ticket pengadaan aktif, tetapi tidak ditemukan pada FA Detail baru:\n- ${res.mismatch_maks.join('\n- ')}\n\nMohon periksa kembali.`
+        );
+      }
       App.navigate('anggaran');
     } catch (err) {
       Toast.error(err.message);

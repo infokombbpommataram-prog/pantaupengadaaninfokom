@@ -129,6 +129,71 @@ function updateStage3(params, user) {
   });
 }
 
+function updateTicketItems(params, user) {
+  var ticketId = params.ticket_id;
+  if (!ticketId) return error('ticket_id wajib diisi.', 400);
+
+  var tickets = sheetToObjects('tickets');
+  var target = null;
+  for (var i = 0; i < tickets.length; i++) {
+    if (tickets[i].id === ticketId) {
+      target = tickets[i];
+      break;
+    }
+  }
+  if (!target) return error('Ticket tidak ditemukan.', 404);
+  if (target.stage === 'selesai') {
+    return error('Ticket sudah selesai (SP2D terbit), tidak dapat diubah lagi.', 400);
+  }
+
+  var items = params.items || [];
+  if (!items.length) return error('Daftar item kosong.', 400);
+
+  var itemSheet = getSheet('ticket_items');
+  var allItems = sheetToObjects('ticket_items');
+  var totalFinal = 0;
+
+  items.forEach(function(upd) {
+    var hargaFinal = Number(upd.harga_final) || 0;
+    totalFinal += hargaFinal;
+    for (var j = 0; j < allItems.length; j++) {
+      if (allItems[j].id === upd.id && allItems[j].ticket_id === ticketId) {
+        var row = allItems[j]._rowIndex;
+        if (upd.nama_barang !== undefined) itemSheet.getRange(row, 3).setValue(upd.nama_barang);
+        if (upd.spesifikasi !== undefined) itemSheet.getRange(row, 4).setValue(upd.spesifikasi);
+        if (upd.jumlah !== undefined) itemSheet.getRange(row, 5).setValue(Number(upd.jumlah));
+        if (upd.satuan !== undefined) itemSheet.getRange(row, 6).setValue(upd.satuan);
+        if (upd.mak_full !== undefined) {
+          itemSheet.getRange(row, 7).setValue(upd.mak_full);
+          itemSheet.getRange(row, 8).setValue(extractOutputKode(upd.mak_full));
+          itemSheet.getRange(row, 9).setValue(extractAkunKode(upd.mak_full));
+        }
+        itemSheet.getRange(row, 11).setValue(hargaFinal);
+        if (upd.keterangan !== undefined) itemSheet.getRange(row, 12).setValue(upd.keterangan);
+        break;
+      }
+    }
+  });
+
+  var nowIso = new Date().toISOString();
+  var sheet = getSheet('tickets');
+  sheet.getRange(target._rowIndex, 10).setValue(totalFinal);
+  sheet.getRange(target._rowIndex, 17).setValue(user.username);
+  sheet.getRange(target._rowIndex, 18).setValue(nowIso);
+
+  getSheet('ticket_history').appendRow([
+    ticketId,
+    target.stage,
+    target.stage,
+    target.substatus || '',
+    'Ralat harga/detail barang oleh ' + user.nama + ' — Total Final: Rp ' + totalFinal,
+    user.username,
+    nowIso
+  ]);
+
+  return ok({ ticket_id: ticketId, total_final: totalFinal, message: 'Harga & detail barang berhasil disimpan.' });
+}
+
 function selesaiSp2d(params, user) {
   var ticketId = params.ticket_id;
   var nilaiSp2d = Number(params.nilai_sp2d);

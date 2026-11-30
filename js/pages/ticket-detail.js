@@ -101,16 +101,24 @@ const TicketDetailPage = {
 
       <!-- Daftar Item & Edit Harga (PBJ) -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-base font-bold text-slate-900">Rincian Barang & Harga</h3>
             <p class="text-xs text-slate-400">
-              ${isPbjOrAdmin && !isSelesai ? 'PBJ dapat mengedit harga final & detail pesanan secara langsung' : 'Rincian item pengadaan'}
+              ${isPbjOrAdmin && !isSelesai ? 'PBJ atau Admin dapat meralat harga final & detail pesanan langsung di sini' : 'Rincian item pengadaan'}
             </p>
           </div>
-          <div class="text-right">
-            <span class="text-xs text-slate-400">Total Estimasi: ${Formatter.rupiah(ticket.total_estimasi)}</span>
-            <p class="text-lg font-bold text-blue-600">Total Final: ${Formatter.rupiah(ticket.total_final || ticket.total_estimasi)}</p>
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="text-right">
+              <span class="text-xs text-slate-400">Total Estimasi: ${Formatter.rupiah(ticket.total_estimasi)}</span>
+              <p id="td-total-final" class="text-lg font-bold text-blue-600">Total Final: ${Formatter.rupiah(ticket.total_final || ticket.total_estimasi)}</p>
+            </div>
+            ${isPbjOrAdmin && !isSelesai ? `
+              <button type="button" onclick="TicketDetailPage.saveItemsOnly()"
+                class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+                💾 Simpan Harga & Detail
+              </button>
+            ` : ''}
           </div>
         </div>
 
@@ -144,7 +152,7 @@ const TicketDetailPage = {
                   <td class="px-4 py-3 text-slate-500">${Formatter.rupiah(it.estimasi_harga)}</td>
                   <td class="px-4 py-3">
                     ${isPbjOrAdmin && !isSelesai
-                      ? `<input id="pbj-harga-${idx}" type="number" value="${Number(it.harga_final) || Number(it.estimasi_harga) || 0}" class="w-32 px-2.5 py-1 border border-blue-300 rounded font-semibold text-sm text-blue-700" />`
+                      ? `<input id="pbj-harga-${idx}" type="number" oninput="TicketDetailPage.recalcTotalFinal()" value="${Number(it.harga_final) || Number(it.estimasi_harga) || 0}" class="w-32 px-2.5 py-1 border border-blue-300 rounded font-semibold text-sm text-blue-700" />`
                       : `<span class="font-semibold text-slate-900">${Formatter.rupiah(it.harga_final || it.estimasi_harga)}</span>`}
                   </td>
                 </tr>
@@ -340,6 +348,37 @@ const TicketDetailPage = {
         catatan
       }, 'Menghubungkan ke database...');
       Toast.success(decision === 'acc' ? 'Dokumen di-ACC! Masuk ke Stage 3.' : 'Ticket dikembalikan untuk revisi.');
+      await this.loadData();
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  },
+
+  recalcTotalFinal() {
+    const items = this.data?.items || [];
+    let total = 0;
+    items.forEach((it, idx) => {
+      const val = Number(document.getElementById(`pbj-harga-${idx}`)?.value ?? it.harga_final ?? 0);
+      total += isNaN(val) ? 0 : val;
+    });
+    const el = document.getElementById('td-total-final');
+    if (el) el.textContent = `Total Final: ${Formatter.rupiah(total)}`;
+  },
+
+  async saveItemsOnly() {
+    const itemsPayload = (this.data.items || []).map((it, idx) => ({
+      id: it.id,
+      nama_barang: document.getElementById(`pbj-nama-${idx}`)?.value ?? it.nama_barang,
+      spesifikasi: document.getElementById(`pbj-spec-${idx}`)?.value ?? it.spesifikasi,
+      harga_final: Number(document.getElementById(`pbj-harga-${idx}`)?.value ?? it.harga_final)
+    }));
+
+    try {
+      await API.post('update_ticket_items', {
+        ticket_id: this.ticketId,
+        items: itemsPayload
+      }, 'Menghubungkan ke database...');
+      Toast.success('Ralat harga & detail barang disimpan! Anggaran proyeksi diperbarui.');
       await this.loadData();
     } catch (err) {
       Toast.error(err.message);

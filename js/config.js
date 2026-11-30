@@ -58,8 +58,8 @@ const CONFIG = {
   DOC_TYPES_STAGE3: [
     { jenis: 'penawaran', label: 'Penawaran Harga', accept: '.pdf,.jpg,.jpeg,.png', wajib: false },
     { jenis: 'spk', label: 'SPK / Purchase Order', accept: '.pdf,.jpg,.jpeg,.png', wajib: false },
-    { jenis: 'bast', label: 'BAST (Berita Acara Serah Terima)', accept: '.pdf,.jpg,.jpeg,.png', wajib: true },
+    { jenis: 'bast', label: 'BAST (Berita Acara Serah Terima)', accept: '.pdf,.jpg,.jpeg,.png', wajib: false },
     { jenis: 'spm', label: 'SPP / SPM', accept: '.pdf,.jpg,.jpeg,.png', wajib: false },
-    { jenis: 'sp2d', label: 'SP2D', accept: '.pdf,.jpg,.jpeg,.png', wajib: true }
+    { jenis: 'sp2d', label: 'SP2D', accept: '.pdf,.jpg,.jpeg,.png', wajib: false }
   ]
 };

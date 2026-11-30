@@ -61,6 +61,9 @@ function handleRequest(e, method) {
       case 'update_stage3':
         requireRole(user, ['pbj', 'admin']);
         return updateStage3(params, user);
+      case 'update_ticket_items':
+        requireRole(user, ['pbj', 'admin']);
+        return updateTicketItems(params, user);
       case 'selesai_sp2d':
         requireRole(user, ['pbj', 'admin']);
         return selesaiSp2d(params, user);

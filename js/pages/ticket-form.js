@@ -257,9 +257,17 @@ const TicketFormPage = {
     const lines = Object.keys(perMak).map(mak => {
       const m = this.insightMap[mak];
       if (!m) return `<div>MAK <code>${Formatter.escapeHtml(mak)}</code>: +${Formatter.rupiah(perMak[mak])}</div>`;
+      const sisaSetelahAcc = m.sisa_setelah_acc !== undefined ? m.sisa_setelah_acc : m.sisa_sekarang;
       const sisaSetelah = m.proyeksi_sisa - perMak[mak];
       const cls = sisaSetelah < 0 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-semibold';
-      return `<div>💡 MAK <strong>${Formatter.escapeHtml(mak)}</strong>: Sisa setelah pesanan ini → <span class="${cls}">${Formatter.rupiah(sisaSetelah)}</span></div>`;
+      return `
+        <div class="${sisaSetelah < 0 ? 'p-2 rounded bg-rose-50 border border-rose-200 text-rose-800' : ''}">
+          💡 MAK <strong>${Formatter.escapeHtml(mak)}</strong>
+          (Sisa setelah ACC: <strong>${Formatter.rupiah(sisaSetelahAcc)}</strong>) →
+          Sisa setelah pesanan ini: <span class="${cls}">${Formatter.rupiah(sisaSetelah)}</span>
+          ${sisaSetelah < 0 ? ' <strong>⚠️ PERINGATAN: PAGU MINUS!</strong>' : ''}
+        </div>
+      `;
     });
 
     insightEl.innerHTML = lines.join('');
@@ -308,6 +316,24 @@ const TicketFormPage = {
   },
 
   async submitForm() {
+    // Cek potensi pagu minus sebelum submit
+    const perMak = {};
+    this.items.forEach(it => {
+      if (it.mak_full) {
+        perMak[it.mak_full] = (perMak[it.mak_full] || 0) + (Number(it.estimasi_harga) || 0);
+      }
+    });
+    const minusMaks = Object.keys(perMak).filter(mak => {
+      const m = this.insightMap[mak];
+      return m && (m.proyeksi_sisa - perMak[mak]) < 0;
+    });
+    if (minusMaks.length > 0) {
+      const okProceed = confirm(
+        `⚠️ PERINGATAN PAGU MINUS!\n\nMAK berikut akan menjadi minus jika pesanan ini diajukan:\n- ${minusMaks.join('\n- ')}\n\nTetap lanjutkan mengajukan usulan ini?`
+      );
+      if (!okProceed) return;
+    }
+
     try {
       const payload = {
         nodin_nomor: document.getElementById('tf-nodin-nomor').value.trim(),
