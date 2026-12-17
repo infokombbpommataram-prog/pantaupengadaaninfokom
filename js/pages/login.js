@@ -4,7 +4,8 @@
 
 const LoginPage = {
   render(container) {
-    const isConfigured = CONFIG.API_URL && !CONFIG.API_URL.includes('REPLACE_WITH');
+    const isConfigured = CONFIG.API_URL && !CONFIG.API_URL.includes('REPLACE_WITH')
+      && CONFIG.GAS_URL && !CONFIG.GAS_URL.includes('REPLACE_WITH');
 
     container.innerHTML = `
       <div class="min-h-[85vh] flex items-center justify-center">
@@ -19,8 +20,8 @@ const LoginPage = {
 
           ${!isConfigured ? `
             <div class="mb-5 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
-              <p class="font-semibold mb-1">⚠️ URL Supabase API belum diatur</p>
-              <p class="mb-2">Masukkan URL Edge Function Supabase sebelum login.</p>
+              <p class="font-semibold mb-1">⚠️ URL Supabase API / GAS Drive Adapter belum lengkap</p>
+              <p class="mb-2">Masukkan URL Edge Function Supabase dan URL Web App GAS Drive Adapter sebelum login/upload dokumen.</p>
               <button type="button" onclick="LoginPage.openServerConfig()" class="px-3 py-1 bg-amber-600 text-white rounded font-medium hover:bg-amber-700">
                 Atur URL Server Sekarang
               </button>

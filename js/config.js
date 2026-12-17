@@ -11,7 +11,8 @@ const CONFIG = {
   SUPABASE_ANON_KEY: localStorage.getItem('supabase_anon_key_override') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1cXhwc2x6ZXR0aWtnZ2hjcnB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3OTY3MTEsImV4cCI6MjEwMzM3MjcxMX0.gc7YQlxwuU2u1tuDJYk-2BZevlBT0UFfhQmQ8IH3fGE',
 
   // URL Web App Google Apps Script (Drive Adapter: upload/hapus file Drive saja)
-  GAS_URL: localStorage.getItem('gas_url_override') || 'https://script.google.com/macros/s/AKfycbzcEsNR6CvvkgwPLtapHz05RHrZlU-XvgRbPLM8cIlLAOtYGcwsCWM9PMzj6fNKgKAq/exec',
+  // Isi setelah deploy google-apps-script-drive-adapter lewat js/config.js atau menu Konfigurasi URL Server.
+  GAS_URL: localStorage.getItem('gas_url_override') || 'https://script.google.com/macros/s/REPLACE_WITH_GAS_DRIVE_ADAPTER_ID/exec',
 
   // Action yang tetap diarahkan ke GAS Drive Adapter
   DRIVE_ACTIONS: ['upload_to_drive', 'test_drive_access', 'delete_drive_file'],

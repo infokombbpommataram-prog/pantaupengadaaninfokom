@@ -8,7 +8,7 @@ const API = {
     const baseUrl = isDrive ? CONFIG.GAS_URL : CONFIG.API_URL;
     const providerName = isDrive ? 'Google Apps Script (Drive)' : 'Supabase API';
 
-    if (!baseUrl || baseUrl.includes('REPLACE_WITH_YOUR')) {
+    if (!baseUrl || baseUrl.includes('REPLACE_WITH')) {
       Toast.error(`URL ${providerName} belum diatur di Pengaturan atau js/config.js.`);
       throw new Error(`URL ${providerName} belum dikonfigurasi`);
     }
