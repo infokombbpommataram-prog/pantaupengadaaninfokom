@@ -4,3 +4,7 @@ Thumbs.db
 *.log
 .env
 .clasprc.json
+migration-data/
+.supabase/
+.wrangler/
+supabase/.temp/

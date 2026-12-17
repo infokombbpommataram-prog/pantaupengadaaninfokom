@@ -3,8 +3,18 @@
  */
 
 const CONFIG = {
-  // URL Web App Google Apps Script
+  // Edge Function Supabase sebagai backend data/API
+  API_URL: localStorage.getItem('api_url_override') || 'https://quqxpslzettikgghcrpu.supabase.co/functions/v1/api',
+
+  // Anon/publishable key Supabase (aman di frontend; untuk header gateway functions).
+  // Ambil dari Supabase Dashboard -> Project Settings -> API.
+  SUPABASE_ANON_KEY: localStorage.getItem('supabase_anon_key_override') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1cXhwc2x6ZXR0aWtnZ2hjcnB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3OTY3MTEsImV4cCI6MjEwMzM3MjcxMX0.gc7YQlxwuU2u1tuDJYk-2BZevlBT0UFfhQmQ8IH3fGE',
+
+  // URL Web App Google Apps Script (Drive Adapter: upload/hapus file Drive saja)
   GAS_URL: localStorage.getItem('gas_url_override') || 'https://script.google.com/macros/s/AKfycbzcEsNR6CvvkgwPLtapHz05RHrZlU-XvgRbPLM8cIlLAOtYGcwsCWM9PMzj6fNKgKAq/exec',
+
+  // Action yang tetap diarahkan ke GAS Drive Adapter
+  DRIVE_ACTIONS: ['upload_to_drive', 'test_drive_access', 'delete_drive_file'],
 
   // Output MAK yang dikelola
   MAK_OUTPUTS: ['BMB', 'BDC', 'BDB'],

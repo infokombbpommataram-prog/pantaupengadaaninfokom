@@ -1,12 +1,16 @@
 /**
- * api.js - Wrapper Komunikasi ke Google Apps Script Web App
+ * api.js - Wrapper Komunikasi ke Supabase Edge Function & GAS Drive Adapter
  */
 
 const API = {
   async call(action, data = {}, method = 'POST', loadingText = 'Menghubungkan ke database...') {
-    if (!CONFIG.GAS_URL || CONFIG.GAS_URL.includes('REPLACE_WITH_YOUR_DEPLOYMENT_ID')) {
-      Toast.error('URL Google Apps Script (GAS_URL) belum diatur di Pengaturan atau js/config.js.');
-      throw new Error('GAS_URL belum dikonfigurasi');
+    const isDrive = Array.isArray(CONFIG.DRIVE_ACTIONS) && CONFIG.DRIVE_ACTIONS.includes(action);
+    const baseUrl = isDrive ? CONFIG.GAS_URL : CONFIG.API_URL;
+    const providerName = isDrive ? 'Google Apps Script (Drive)' : 'Supabase API';
+
+    if (!baseUrl || baseUrl.includes('REPLACE_WITH_YOUR')) {
+      Toast.error(`URL ${providerName} belum diatur di Pengaturan atau js/config.js.`);
+      throw new Error(`URL ${providerName} belum dikonfigurasi`);
     }
 
     const token = localStorage.getItem('pp_token') || '';
@@ -14,23 +18,43 @@ const API = {
 
     try {
       let response;
-      if (method === 'GET') {
-        const params = new URLSearchParams({ action, token, ...data });
-        response = await fetch(`${CONFIG.GAS_URL}?${params.toString()}`, {
-          method: 'GET',
-          redirect: 'follow'
-        });
+      if (isDrive) {
+        // GAS: gunakan GET/POST lama; text/plain agar tidak memicu preflight CORS.
+        if (method === 'GET') {
+          const params = new URLSearchParams({ action, token, ...data });
+          response = await fetch(`${baseUrl}?${params.toString()}`, {
+            method: 'GET',
+            redirect: 'follow'
+          });
+        } else {
+          response = await fetch(baseUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, token, ...data })
+          });
+        }
       } else {
-        // Gunakan text/plain agar browser tidak mengirim preflight OPTIONS (CORS GAS)
-        response = await fetch(CONFIG.GAS_URL, {
+        // Supabase Edge Function: selalu JSON POST, token aplikasi di body.
+        const headers = { 'Content-Type': 'application/json' };
+        if (CONFIG.SUPABASE_ANON_KEY) {
+          headers['apikey'] = CONFIG.SUPABASE_ANON_KEY;
+          headers['Authorization'] = `Bearer ${CONFIG.SUPABASE_ANON_KEY}`;
+        }
+        response = await fetch(baseUrl, {
           method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          headers,
           body: JSON.stringify({ action, token, ...data })
         });
       }
 
-      const json = await response.json();
+      const text = await response.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (_) {
+        throw new Error(`Respons ${providerName} tidak valid (HTTP ${response.status}).`);
+      }
 
       if (!json.success) {
         if (json.code === 401 && action !== 'login') {
@@ -43,7 +67,7 @@ const API = {
       return json.data;
     } catch (err) {
       if (err.name === 'TypeError' && err.message.includes('Failed to fetch')) {
-        throw new Error('Gagal terhubung ke server Google Apps Script. Periksa koneksi internet atau URL deployment.');
+        throw new Error(`Gagal terhubung ke ${providerName}. Periksa koneksi internet atau URL server.`);
       }
       throw err;
     } finally {
